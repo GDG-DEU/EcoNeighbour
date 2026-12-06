@@ -4,7 +4,8 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import cron from 'node-cron';
 import { PrismaClient } from '@prisma/client';
-import { PrismaMariaDb } from '@prisma/adapter-mariadb';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
 import axios from 'axios';
 
 import authRoutes from './routes/auth';
@@ -14,20 +15,20 @@ import neighborhoodRoutes from './routes/neighborhoods';
 import leaderboardRoutes from './routes/leaderboard';
 import notificationRoutes from './routes/notifications';
 import { setupSwagger } from './swagger';
+import { requestLogger } from './middleware/request-logger';
+import { getRequestLogMeta, logError, logInfo, logWarn } from './utils/logger';
 
-const adapter = new PrismaMariaDb({
-  host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT || '3306', 10),
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASS || '',
-  database: process.env.DB_NAME || 'econeighbour_db',
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
 });
+const adapter = new PrismaPg(pool);
 
-export const prisma = new PrismaClient({ adapter } as any);
+export const prisma = new PrismaClient({ adapter });
 
 const app = express();
 app.use(cors({ origin: process.env.ALLOWED_ORIGIN || '*' }));
 app.use(express.json());
+app.use(requestLogger);
 
 setupSwagger(app);
 
@@ -60,14 +61,14 @@ async function sendPushNotifications(messages: { to: string; title: string; body
         }
       }
     } catch (err) {
-      console.error('Push notification error:', err);
+      logError('Push notification error', err);
     }
   }
 }
 
 // --- Cron: Bill reminder — daily at 09:00 ---
 cron.schedule('0 9 * * *', async () => {
-  console.log('[CRON] Running bill reminder job');
+  logInfo('Running bill reminder cron job');
   const now = new Date();
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
@@ -119,12 +120,12 @@ cron.schedule('0 9 * * *', async () => {
   }
 
   await sendPushNotifications(messages);
-  console.log(`[CRON] Bill reminders sent: ${messages.length}`);
+  logInfo('Bill reminder cron job completed', { sentCount: messages.length });
 });
 
 // --- Cron: Leaderboard reset — 1st of every month at 00:00 ---
 cron.schedule('0 0 1 * *', async () => {
-  console.log('[CRON] Running leaderboard reset job');
+  logInfo('Running leaderboard reset cron job');
   const now = new Date();
   const prevMonth = now.getMonth() === 0 ? 12 : now.getMonth();
   const prevYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
@@ -184,13 +185,34 @@ cron.schedule('0 0 1 * *', async () => {
     });
   }
 
-  console.log('[CRON] Leaderboard reset complete');
+  logInfo('Leaderboard reset cron job completed');
 });
 
-app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-  console.error(err);
+app.use((req: Request, res: Response) => {
+  logWarn('Route not found', getRequestLogMeta(req));
+  res.status(404).json({ error: 'Route not found' });
+});
+
+app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+  logError('Unhandled API error', err, getRequestLogMeta(req));
   res.status(500).json({ error: 'Internal server error' });
 });
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+async function checkDatabaseConnection(): Promise<void> {
+  const result = await prisma.$queryRawUnsafe<{ ok: number }[]>('SELECT 1 AS ok');
+  logInfo('Database startup check passed', { result });
+}
+
+async function startServer(): Promise<void> {
+  try {
+    await checkDatabaseConnection();
+    app.listen(PORT, () => logInfo('Server started', { port: PORT }));
+  } catch (error) {
+    logError('Database startup check failed', error);
+    process.exit(1);
+  }
+}
+
+void startServer();

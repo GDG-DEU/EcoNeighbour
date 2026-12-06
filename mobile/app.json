@@ -4,7 +4,7 @@
     "slug": "econeighbour",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/logo/ecoNeighbour-transparent-lg.png",
     "scheme": "econeighbour",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -18,9 +18,9 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#070E0A",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/logo/ecoNeighbour-transparent-lg.png",
+        "backgroundImage": "./assets/images/logo/ecoNeighbour-transparent-lg.png",
+        "monochromeImage": "./assets/images/logo/ecoNeighbour-transparent-lg.png"
       },
       "permissions": [
         "android.permission.CAMERA",

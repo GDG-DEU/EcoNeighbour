@@ -39,13 +39,13 @@ export interface Bill {
   isConfirmed: boolean;
 }
 
-export interface ExtractedBillData {
+export interface BillUploadResponse {
   bill_type: 'ELECTRICITY' | 'GAS';
   address: string;
   subscriber_number: string;
   period_start: string;
   period_end: string;
-  usage: number;
+  consumption_value: number;
   usage_unit: 'kWh' | 'm3';
   confidence: number;
 }

@@ -79,7 +79,7 @@ export default function CameraScreen() {
     setUploadProgress(0);
     try {
       const formData = new FormData();
-      formData.append('bill', {
+      formData.append('image', {
         uri: capturedUri,
         type: 'image/jpeg',
         name: 'bill.jpg',

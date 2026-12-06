@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { prisma } from '../index';
+import { getRequestLogMeta, logError } from '../utils/logger';
 
 /**
  * Kullanıcı için Access ve Refresh Token üretir.
@@ -71,7 +72,7 @@ export async function register(req: Request, res: Response): Promise<void> {
             user: { id: user.id, email: user.email, name: user.name }
         });
     } catch (err) {
-        console.error('register error:', err);
+        logError('register failed', err, getRequestLogMeta(req));
         res.status(500).json({ error: 'Internal server error' });
     }
 }
@@ -105,7 +106,7 @@ export async function login(req: Request, res: Response): Promise<void> {
             user: { id: user.id, email: user.email, name: user.name }
         });
     } catch (err) {
-        console.error('login error:', err);
+        logError('login failed', err, getRequestLogMeta(req));
         res.status(500).json({ error: 'Internal server error' });
     }
 }
@@ -146,7 +147,7 @@ export async function refresh(req: Request, res: Response): Promise<void> {
 
         res.json({ accessToken, refreshToken: newRefreshToken });
     } catch (err) {
-        console.error('refresh error:', err);
+        logError('refresh failed', err, getRequestLogMeta(req));
         res.status(500).json({ error: 'Internal server error' });
     }
 }
@@ -159,7 +160,7 @@ export async function logout(req: Request, res: Response): Promise<void> {
         }
         res.json({ message: 'Logged out' });
     } catch (err) {
-        console.error('logout error:', err);
+        logError('logout failed', err, getRequestLogMeta(req));
         res.status(500).json({ error: 'Internal server error' });
     }
 }

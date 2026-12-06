@@ -21,7 +21,7 @@ import {
 } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
 import { confirmBill } from "@/services/bills.api";
-import type { ExtractedBillData } from "@/types/api";
+import type { BillUploadResponse } from "@/types/api";
 
 export default function ReviewScreen() {
   const theme = useTheme();
@@ -30,7 +30,23 @@ export default function ReviewScreen() {
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
 
-  const initial: ExtractedBillData = params.data ? JSON.parse(params.data) : {};
+  const initialResponse = (params.data ? JSON.parse(params.data) : {}) as any;
+  const initial = (initialResponse.extractedData || initialResponse.ex || {}) as any;
+  const tempId = initialResponse.tempId;
+
+  // Mock data fallback if nothing is provided
+  if (!params.data) {
+    Object.assign(initial, {
+      bill_type: "ELECTRICITY",
+      address: "Bağdat Caddesi No:123 D:4, Suadiye, İstanbul",
+      subscriber_number: "987654321",
+      period_start: "2026-04-01",
+      period_end: "2026-04-30",
+      consumption_value: 312.4,
+      usage_unit: "kWh",
+      confidence: 0.95,
+    });
+  }
 
   const [billType, setBillType] = useState<"ELECTRICITY" | "GAS">(
     initial.bill_type ?? "ELECTRICITY",
@@ -41,13 +57,17 @@ export default function ReviewScreen() {
   );
   const [periodStart, setPeriodStart] = useState(initial.period_start ?? "");
   const [periodEnd, setPeriodEnd] = useState(initial.period_end ?? "");
-  const [usage, setUsage] = useState(initial.usage?.toString() ?? "");
+  const [usage, setUsage] = useState(
+    initial.consumption_value?.toString() ?? "",
+  );
   const [isLoading, setIsLoading] = useState(false);
 
   const confidence = initial.confidence ?? 0;
   const usageUnit =
     initial.usage_unit ?? (billType === "ELECTRICITY" ? "kWh" : "m3");
 
+
+  console.log('GELEN VERİ: ', initial)
   async function handleConfirm() {
     const usageNum = parseFloat(usage);
     if (
@@ -63,14 +83,14 @@ export default function ReviewScreen() {
     setIsLoading(true);
     try {
       const bill = await confirmBill({
-        bill_type: billType,
+        type: billType,
         address: address.trim(),
-        subscriber_number: subscriberNumber.trim(),
-        period_start: periodStart,
-        period_end: periodEnd,
+        subscriberNumber: subscriberNumber.trim(),
+        periodStart,
+        periodEnd,
         usage: usageNum,
         usage_unit: usageUnit,
-        rawImageUrl: params.imageUri,
+        rawImageUrl: params.imageUri
       });
 
       await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
@@ -79,7 +99,7 @@ export default function ReviewScreen() {
       router.replace({
         pathname: "/bill/success",
         params: {
-          co2Kg: bill.co2Kg.toString(),
+          co2Kg: bill.co2Kg?.toString(),
           treesSaved: bill.treesSaved?.toString() ?? "0",
           billType,
           usage,
@@ -87,6 +107,7 @@ export default function ReviewScreen() {
         },
       });
     } catch (err: any) {
+      console.log('hata', err)
       const msg = err?.response?.data?.message ?? "Fatura kaydedilemedi.";
       Alert.alert("Hata", msg);
     } finally {

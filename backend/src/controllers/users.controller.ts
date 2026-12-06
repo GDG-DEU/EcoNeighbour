@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { prisma } from '../index';
+import { getRequestLogMeta, logError } from '../utils/logger';
 
 export async function getMe(req: AuthRequest, res: Response): Promise<void> {
   try {
@@ -32,7 +33,7 @@ export async function getMe(req: AuthRequest, res: Response): Promise<void> {
       currentMonthCo2Kg: currentMonthCo2._sum.co2Kg ?? 0,
     });
   } catch (err) {
-    console.error('getMe error:', err);
+    logError('getMe failed', err, getRequestLogMeta(req));
     res.status(500).json({ error: 'Internal server error' });
   }
 }
@@ -51,7 +52,7 @@ export async function updateMe(req: AuthRequest, res: Response): Promise<void> {
     });
     res.json({ id: updated.id, email: updated.email, name: updated.name, avatarUrl: updated.avatarUrl, address: updated.address });
   } catch (err) {
-    console.error('updateMe error:', err);
+    logError('updateMe failed', err, getRequestLogMeta(req));
     res.status(500).json({ error: 'Internal server error' });
   }
 }
@@ -64,7 +65,7 @@ export async function getMyBills(req: AuthRequest, res: Response): Promise<void>
     });
     res.json(bills);
   } catch (err) {
-    console.error('getMyBills error:', err);
+    logError('getMyBills failed', err, getRequestLogMeta(req));
     res.status(500).json({ error: 'Internal server error' });
   }
 }

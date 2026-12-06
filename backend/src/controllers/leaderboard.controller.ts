@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { prisma } from '../index';
+import { getRequestLogMeta, logError } from '../utils/logger';
 
 function validateMonthYear(month: number, year: number): boolean {
   return !isNaN(month) && month >= 1 && month <= 12 && !isNaN(year) && year >= 2000;
@@ -86,7 +87,7 @@ export async function individualLeaderboard(req: AuthRequest, res: Response): Pr
       })),
     });
   } catch (err) {
-    console.error('individualLeaderboard error:', err);
+    logError('individualLeaderboard failed', err, getRequestLogMeta(req));
     res.status(500).json({ error: 'Internal server error' });
   }
 }
@@ -166,7 +167,7 @@ export async function neighborhoodLeaderboard(req: AuthRequest, res: Response): 
 
     res.json({ month, year, leaderboard: list });
   } catch (err) {
-    console.error('neighborhoodLeaderboard error:', err);
+    logError('neighborhoodLeaderboard failed', err, getRequestLogMeta(req));
     res.status(500).json({ error: 'Internal server error' });
   }
 }

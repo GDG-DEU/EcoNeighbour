@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { prisma } from '../index';
+import { getRequestLogMeta, logError } from '../utils/logger';
 
-export async function listNeighborhoods(_req: Request, res: Response): Promise<void> {
+export async function listNeighborhoods(req: Request, res: Response): Promise<void> {
   try {
     const neighborhoods = await prisma.neighborhood.findMany({
       select: { id: true, name: true, city: true, postalCode: true },
@@ -9,7 +10,7 @@ export async function listNeighborhoods(_req: Request, res: Response): Promise<v
     });
     res.json(neighborhoods);
   } catch (err) {
-    console.error('listNeighborhoods error:', err);
+    logError('listNeighborhoods failed', err, getRequestLogMeta(req));
     res.status(500).json({ error: 'Internal server error' });
   }
 }
@@ -56,7 +57,7 @@ export async function getNeighborhoodStats(req: Request, res: Response): Promise
       billCount: stats._count,
     });
   } catch (err) {
-    console.error('getNeighborhoodStats error:', err);
+    logError('getNeighborhoodStats failed', err, getRequestLogMeta(req));
     res.status(500).json({ error: 'Internal server error' });
   }
 }
